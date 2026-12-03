@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redeem Your Scratch Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Firebase Compat SDKs for Live Realtime Database Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#F96D00',
+              dark: '#E55B00',
+              light: '#FF8A2B',
+            },
+            cream: '#FFFBF7',
+            peach: {
+              50: '#FFF7F0',
+              100: '#FCEEE3',
+              200: '#FDE6D4',
+              300: '#F9D3B8',
+            },
+            charcoal: '#1E1E1E',
+          },
+          boxShadow: {
+            card: '0 4px 16px rgba(249, 109, 0, 0.08)',
+            cta: '0 8px 20px rgba(249, 109, 0, 0.25)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FFFBF7;
+      color: #1E1E1E;
+      margin: 0;
+      padding: 0;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- AUTH / LOGIN / CREATE ACCOUNT / MASTER ACCESS SCREEN -->
+  <div id="auth-screen" class="min-h-screen w-full bg-cream flex items-center justify-center px-4 py-6">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-peach-200 p-5 shadow-card space-y-4 animate-pop">
+      <div class="text-center">
+        <div class="w-12 h-12 rounded-2xl bg-brand mx-auto flex items-center justify-center text-white shadow-cta">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+        </div>
+        <h1 class="text-lg font-black text-charcoal mt-2">CashBack Portal</h1>
+        <p class="text-xs text-neutral-500">Login with Mobile Number & Password</p>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="login-form-box" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-charcoal mb-1">Mobile Number</label>
+          <input
+            id="login-mobile-input"
+            type="text"
+            placeholder="Enter Mobile Number"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-peach-50 border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-charcoal mb-1">Password</label>
+          <input
+            id="login-password-input"
+            type="password"
+            placeholder="Enter Password"
+            onkeydown="if(event.key==='Enter') loginWithMobilePassword()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-peach-50 border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+          />
+        </div>
+        <button
+          type="button"
+          onclick="loginWithMobilePassword()"
+          class="w-full bg-brand hover:bg-brand-dark active:scale-95 text-white text-xs font-extrabold py-3 rounded-xl shadow-cta transition-all"
+        >
+          Login
+        </button>
+
+        <div class="pt-1 text-center">
+          <button
+            type="button"
+            onclick="toggleAuthMode('signup')"
+            class="text-xs font-extrabold text-brand-dark hover:underline"
+          >
+            Create Account
+          </button>
+        </div>
+      </div>
+
+      <!-- CREATE ACCOUNT FORM -->
+      <div id="signup-form-box" class="hidden space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-charcoal mb-1">Name</label>
+          <input
+            id="signup-name-input"
+            type="text"
+            placeholder="Enter Your Name"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-peach-50 border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-charcoal mb-1">Mobile Number</label>
+          <input
+            id="signup-mobile-input"
+            type="tel"
+            inputmode="numeric"
+            maxlength="15"
+            placeholder="Enter Mobile Number"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-peach-50 border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-charcoal mb-1">Password</label>
+          <input
+            id="signup-password-input"
+            type="password"
+            placeholder="Create Password"
+            onkeydown="if(event.key==='Enter') createUserAccount()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-peach-50 border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+          />
+        </div>
+        <button
+          type="button"
+          onclick="createUserAccount()"
+          class="w-full bg-brand hover:bg-brand-dark active:scale-95 text-white text-xs font-extrabold py-3 rounded-xl shadow-cta transition-all"
+        >
+          Create & Login
+        </button>
+
+        <div class="pt-1 text-center">
+          <button
+            type="button"
+            onclick="toggleAuthMode('login')"
+            class="text-xs font-extrabold text-neutral-600 hover:text-charcoal"
+          >
+            Already have an account? Login
+          </button>
+        </div>
+      </div>
+
+      <p id="auth-feedback" class="hidden text-xs font-bold rounded-xl px-3.5 py-2.5 animate-pop"></p>
+    </div>
+  </div>
+
+  <!-- MAIN USER APP SHELL (Visible after Login) -->
+  <div id="main-app-shell" class="hidden min-h-screen flex flex-col justify-between">
+    <!-- Top Wrapper: Header + Zero-Gap Your Wallet Balance -->
+    <div>
+      <!-- Header -->
+      <header class="w-full bg-white border-b border-peach-200 px-4 py-3.5">
+        <div class="max-w-md mx-auto flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand flex items-center justify-center text-white shadow-cta">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-base font-black tracking-tight text-charcoal leading-none">CashBack</div>
+              <div id="logged-in-user-label" class="text-[11px] font-medium text-neutral-500 mt-0.5">Shop • Earn • Save</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="logoutUser()"
+            class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-peach-100 text-brand-dark hover:bg-peach-200 transition-all"
+          >
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <!-- Your Wallet Balance Section (Zero Gap directly below Header) -->
+      <section class="w-full bg-gradient-to-r from-brand to-brand-dark text-white px-4 py-4 shadow-cta">
+        <div class="max-w-md mx-auto space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-white/85">Your Wallet Balance</span>
+              <div id="wallet-balance-amount" class="text-3xl font-black tracking-tight mt-0.5">₹0</div>
+              <p class="text-[11px] text-white/85 mt-0.5">Available to withdraw via UPI</p>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+              <button
+                id="wallet-withdraw-btn"
+                type="button"
+                onclick="toggleWalletWithdrawBox()"
+                class="cursor-pointer relative z-10 bg-white text-brand-dark hover:bg-peach-50 active:scale-95 text-xs font-extrabold px-4 py-2 rounded-xl shadow-md transition-all"
+              >
+                Withdraw
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Quick Withdraw Box inside Your Wallet Balance -->
+          <div id="wallet-withdraw-box" class="hidden bg-white text-charcoal rounded-2xl p-3.5 space-y-2.5 shadow-lg animate-pop">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-charcoal">Withdraw to UPI</span>
+              <button
+                type="button"
+                onclick="toggleWalletWithdrawBox(false)"
+                class="text-[11px] font-bold text-neutral-500 hover:text-charcoal"
+              >
+                Close
+              </button>
+            </div>
+            <input
+              id="customer-upi-input"
+              type="text"
+              placeholder="Enter Your UPI ID"
+              class="w-full px-3.5 py-2 rounded-xl bg-peach-50 border border-peach-200 text-xs font-semibold text-charcoal focus:outline-none focus:border-brand"
+            />
+            <input
+              id="withdraw-amount-input"
+              type="number"
+              min="1"
+              placeholder="Enter Withdraw Amount (₹)"
+              class="w-full px-3.5 py-2 rounded-xl bg-peach-50 border border-peach-200 text-xs font-extrabold text-charcoal focus:outline-none focus:border-brand"
+            />
+            <button
+              type="button"
+              onclick="submitUpiWithdraw()"
+              class="w-full bg-brand hover:bg-brand-dark active:scale-95 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-cta transition-all"
+            >
+              Withdraw Now
+            </button>
+            <p id="withdraw-feedback" class="hidden text-xs font-bold rounded-xl px-3 py-2 animate-pop"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex items-center justify-center px-4 py-6">
+      <!-- HOME VIEW: Scan Scratch Card QR -->
+      <section id="home-view" class="w-full max-w-md space-y-4">
+        <div class="bg-white rounded-3xl border border-peach-200 p-5 shadow-card text-center">
+          <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-peach-100 text-brand-dark">
+            Scratch Card QR
+          </span>
+          <h1 class="text-lg font-extrabold text-charcoal mt-1.5">Redeem Your Scratch Card Coupon</h1>
+          <p class="text-xs text-neutral-600 mt-0.5">Tap the camera icon below to scan your scratch card QR code.</p>
+
+          <!-- Camera Scan Button -->
+          <div class="mt-5 flex flex-col items-center">
+            <button
+              type="button"
+              onclick="startQrScanner()"
+              class="w-24 h-24 rounded-3xl bg-gradient-to-br from-brand to-brand-dark text-white shadow-cta flex flex-col items-center justify-center gap-1.5 hover:scale-105 active:scale-95 transition-all"
+            >
+              <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider">Scan QR</span>
+            </button>
+          </div>
+
+          <!-- Live Camera Scanner Box -->
+          <div id="qr-scanner-container" class="hidden mt-4 rounded-2xl overflow-hidden border-2 border-brand bg-black relative animate-pop">
+            <div id="qr-reader" class="w-full"></div>
+            <button
+              type="button"
+              onclick="stopQrScanner()"
+              class="w-full bg-charcoal text-white text-xs font-extrabold py-2.5"
+            >
+              Close Camera
+            </button>
+          </div>
+
+          <p id="coupon-feedback" class="hidden mt-4 text-xs font-bold rounded-xl px-3.5 py-2.5 text-left animate-pop"></p>
+        </div>
+      </section>
+
+      <!-- MY HISTORY VIEW -->
+      <section id="history-view" class="hidden w-full max-w-md space-y-4 animate-pop">
+        <div class="bg-white rounded-3xl border border-peach-200 p-5 shadow-card space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-charcoal">My History</h2>
+              <p class="text-[11px] text-neutral-500">Wallet credits & UPI withdrawals</p>
+            </div>
+            <span id="history-count-badge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-peach-100 text-brand-dark">
+              0 Txns
+            </span>
+          </div>
+
+          <!-- Summary: Total Credited & Total Withdrawn -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Total Credited</div>
+              <div id="total-credited-amount" class="text-lg font-black text-emerald-800 mt-0.5">₹0</div>
+              <div class="text-[10px] text-emerald-600">Added to Wallet</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Total Withdrawn</div>
+              <div id="total-withdrawn-amount" class="text-lg font-black text-amber-800 mt-0.5">₹0</div>
+              <div class="text-[10px] text-amber-600">Sent to UPI</div>
+            </div>
+          </div>
+
+          <div id="user-history-list" class="space-y-2">
+            <p class="text-xs text-neutral-500 bg-peach-50 rounded-2xl p-4 text-center">No transactions yet.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Navigation: Home & My History -->
+    <footer class="w-full bg-white border-t border-peach-200 px-4 py-2.5 sticky bottom-0 z-30">
+      <div class="max-w-md mx-auto grid grid-cols-2 gap-2">
+        <button
+          id="nav-home-btn"
+          type="button"
+          onclick="switchFooterTab('home')"
+          class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-peach-100 text-brand-dark font-extrabold text-xs transition-all"
+        >
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span>Home</span>
+        </button>
+
+        <button
+          id="nav-history-btn"
+          type="button"
+          onclick="switchFooterTab('history')"
+          class="flex flex-col items-center justify-center py-1.5 rounded-2xl text-neutral-500 hover:bg-peach-50 font-bold text-xs transition-all"
+        >
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>My History</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Admin Panel Modal -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-peach-200 p-5 max-h-[88vh] overflow-y-auto space-y-4 animate-pop">
+      <div class="flex items-center justify-between border-b border-peach-200 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-charcoal">Admin Panel</h2>
+          <p id="admin-subtitle" class="text-[11px] text-neutral-500">Coupons, QR Codes, Redeem, History, Amount, UPI & Payment</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeAdminPanel()"
+          class="w-8 h-8 rounded-full bg-peach-100 text-charcoal font-bold text-xs flex items-center justify-center hover:bg-peach-200"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Protected Admin Content -->
+      <div id="admin-protected-content" class="space-y-4">
+        <!-- Master Login Credentials Info Box -->
+      <div class="bg-peach-50 rounded-2xl border border-peach-200 p-3.5 space-y-1.5">
+        <div class="text-xs font-extrabold text-charcoal">Master Admin Login Credentials</div>
+        <p class="text-[11px] text-neutral-600">
+          Login screen lo Admin Panel loki ravadaniki ki kindi details type cheyandi:
+        </p>
+        <div class="text-xs font-bold text-charcoal bg-white rounded-xl border border-peach-200 px-3 py-2 space-y-1">
+          <div>Mobile Number: <span class="font-extrabold text-brand-dark">master</span></div>
+          <div>Password / Passcode: <span id="admin-current-passcode-display" class="font-extrabold text-brand-dark">••••••••••</span></div>
+        </div>
+      </div>
+
+      <!-- Change Admin Passcode -->
+        <div class="bg-peach-50 rounded-2xl border border-peach-200 p-3.5 space-y-2">
+          <div class="text-xs font-extrabold text-charcoal">Change Admin Passcode</div>
+          <div class="flex gap-2">
+            <input
+              id="update-admin-passcode-input"
+              type="text"
+              inputmode="numeric"
+              placeholder="New Passcode"
+              class="flex-1 px-3 py-2 rounded-xl bg-white border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+            />
+            <button
+              type="button"
+              onclick="updateAdminPasscode()"
+              class="bg-charcoal hover:bg-neutral-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition-all"
+            >
+              Update
+            </button>
+          </div>
+          <p id="passcode-update-msg" class="hidden text-[11px] font-bold text-emerald-700"></p>
+        </div>
+
+        <!-- Add New Scratch Coupon -->
+        <div class="bg-peach-50 rounded-2xl border border-peach-200 p-3.5 space-y-2.5">
+          <div class="text-xs font-extrabold text-charcoal">Add Scratch Coupon</div>
+          <div class="flex flex-col gap-2">
+            <input
+              id="new-coupon-code"
+              type="text"
+              placeholder="Coupon Name"
+              class="w-full uppercase px-3 py-2 rounded-xl bg-white border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+            />
+            <input
+              id="new-coupon-amount"
+              type="number"
+              min="1"
+              placeholder="Amount"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-peach-200 text-xs font-bold text-charcoal focus:outline-none focus:border-brand"
+            />
+            <button
+              type="button"
+              onclick="addScratchCoupon()"
+              class="w-full bg-brand hover:bg-brand-dark text-white text-xs font-extrabold py-2.5 rounded-xl shadow-cta transition-all"
+            >
+              Save
+            </button>
+          </div>
+          <div id="admin-coupons-list" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <!-- QR Code Preview & Download Box -->
+        <div id="qr-preview-box" class="hidden bg-white rounded-2xl border border-peach-200 p-4 text-center space-y-2.5 animate-pop">
+          <div class="flex items-center justify-between">
+            <span id="qr-coupon-title" class="text-xs font-extrabold text-charcoal">QR Code</span>
+            <button
+              type="button"
+              onclick="document.getElementById('qr-preview-box').classList.add('hidden')"
+              class="text-[11px] font-bold text-neutral-500 hover:text-charcoal"
+            >
+              Close
+            </button>
+          </div>
+          <div id="qr-canvas-holder" class="flex justify-center p-2 bg-peach-50 rounded-xl border border-peach-200 w-fit mx-auto"></div>
+          <p id="qr-link-text" class="text-[10px] text-neutral-500 break-all"></p>
+          <button
+            type="button"
+            onclick="downloadCouponQR()"
+            class="w-full bg-charcoal hover:bg-neutral-800 text-white text-xs font-extrabold py-2 rounded-xl transition-all"
+          >
+            Download QR Image (PNG)
+          </button>
+        </div>
+
+        <!-- Redeem / UPI Orders & Payment -->
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-charcoal">Redeem Requests & UPI Payments</div>
+          <div id="admin-orders-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Coupon Redeem History -->
+        <div class="space-y-2 pt-2 border-t border-peach-200">
+          <div class="text-xs font-extrabold text-charcoal">Coupon Redeem History</div>
+          <div id="admin-history-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // FIREBASE REALTIME DATABASE CONFIG (Encoded & Obfuscated at Runtime)
+    // =========================================================================
+    const _xorMask = 73;
+    const _enc = (plain) => {
+      try {
+        const bytes = Array.from(String(plain)).map((ch, idx) =>
+          String.fromCharCode((ch.charCodeAt(0) ^ ((_xorMask + idx) % 127)))
+        ).join('');
+        return btoa(unescape(encodeURIComponent(bytes))).split('').reverse().join('');
+      } catch (_) {
+        return plain;
+      }
+    };
+    const _dec = (cipher) => {
+      try {
+        const rev = String(cipher).split('').reverse().join('');
+        const bytes = decodeURIComponent(escape(atob(rev)));
+        return Array.from(bytes).map((ch, idx) =>
+          String.fromCharCode((ch.charCodeAt(0) ^ ((_xorMask + idx) % 127)))
+        ).join('');
+      } catch (_) {
+        return cipher;
+      }
+    };
+
+    const _sealedConfig = {
+      apiKey: _enc("AIzaSyCnmKaDpaBse8ri-bM4BPpTgMLfIT1zixY"),
+      authDomain: _enc("scrach-60c3f.firebaseapp.com"),
+      databaseURL: _enc("https://scrach-60c3f-default-rtdb.firebaseio.com"),
+      projectId: _enc("scrach-60c3f"),
+      storageBucket: _enc("scrach-60c3f.firebasestorage.app"),
+      messagingSenderId: _enc("822088679227"),
+      appId: _enc("1:822088679227:web:115d0a8803f71c50ca011e"),
+      measurementId: _enc("G-L6LLXGKY9Q")
+    };
+
+    const firebaseConfig = {
+      apiKey: _dec(_sealedConfig.apiKey),
+      authDomain: _dec(_sealedConfig.authDomain),
+      databaseURL: _dec(_sealedConfig.databaseURL),
+      projectId: _dec(_sealedConfig.projectId),
+      storageBucket: _dec(_sealedConfig.storageBucket),
+      messagingSenderId: _dec(_sealedConfig.messagingSenderId),
+      appId: _dec(_sealedConfig.appId),
+      measurementId: _dec(_sealedConfig.measurementId)
+    };
+
+    const isFirebaseConfigured =
+      firebaseConfig.apiKey &&
+      !firebaseConfig.apiKey.startsWith("YOUR_") &&
+      firebaseConfig.databaseURL &&
+      !firebaseConfig.databaseURL.includes("YOUR_PROJECT_ID");
+
+    let db = null;
+    if (isFirebaseConfigured && typeof firebase !== "undefined") {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.database();
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+      }
+    }
+
+    const DEFAULT_PASSCODE = _dec(_enc("9985656800"));
+    const STORAGE_KEYS = {
+      PASSCODE: "cb_admin_passcode_v1",
+      COUPONS: "cb_coupons_v1",
+      ORDERS: "cb_orders_v1",
+      HISTORY: "cb_history_v1",
+      USERS: "cb_users_v1",
+      SESSION: "cb_active_session_v1",
+    };
+
+    function getUserWalletKey(mobile) {
+      return `cb_user_wallet_${String(mobile || "").trim()}`;
+    }
+
+    function getUserLocalHistoryKey(mobile) {
+      return `cb_user_local_history_${String(mobile || "").trim()}`;
+    }
+
+    let appState = {
+      adminPasscode: localStorage.getItem(STORAGE_KEYS.PASSCODE) || DEFAULT_PASSCODE,
+      coupons: {
+        SCRATCH50: { code: "SCRATCH50", amount: 50, usedBy: [] },
+        CASH100: { code: "CASH100", amount: 100, usedBy: [] },
+      },
+      orders: [],
+      history: [],
+      users: {},
+      currentUser: null,
+      walletBalance: 0,
+      userHistory: [],
+    };
+
+    let html5QrScanner = null;
+
+    function readJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function writeJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        console.error("Storage write error:", e);
+      }
+    }
+
+    function loadInitialState() {
+      const savedCoupons = readJson(STORAGE_KEYS.COUPONS, null);
+      if (savedCoupons && typeof savedCoupons === "object") {
+        appState.coupons = savedCoupons;
+      }
+      appState.orders = readJson(STORAGE_KEYS.ORDERS, []);
+      appState.history = readJson(STORAGE_KEYS.HISTORY, []);
+      appState.users = readJson(STORAGE_KEYS.USERS, {});
+      appState.adminPasscode = localStorage.getItem(STORAGE_KEYS.PASSCODE) || DEFAULT_PASSCODE;
+
+      const session = readJson(STORAGE_KEYS.SESSION, null);
+      if (session && session.mobile && appState.users[session.mobile]) {
+        appState.currentUser = appState.users[session.mobile];
+        loadUserLocalData(session.mobile);
+      }
+    }
+
+    function loadUserLocalData(mobile) {
+      const cleanMobile = String(mobile || "").trim();
+      const savedBalance = Number(localStorage.getItem(getUserWalletKey(cleanMobile)));
+      appState.walletBalance = Number.isFinite(savedBalance) && savedBalance >= 0 ? savedBalance : 0;
+      appState.userHistory = readJson(getUserLocalHistoryKey(cleanMobile), []);
+    }
+
+    function saveUserLocalData(mobile) {
+      const cleanMobile = String(mobile || "").trim();
+      if (!cleanMobile) return;
+      localStorage.setItem(getUserWalletKey(cleanMobile), String(appState.walletBalance));
+      writeJson(getUserLocalHistoryKey(cleanMobile), appState.userHistory);
+      syncToFirebase(`userWallets/${cleanMobile}`, Number(appState.walletBalance || 0));
+      syncToFirebase(`userHistories/${cleanMobile}`, Array.isArray(appState.userHistory) ? appState.userHistory : []);
+    }
+
+    function attachUserLiveListeners(mobile) {
+      const cleanMobile = String(mobile || "").trim();
+      if (!db || !cleanMobile) return;
+      try {
+        db.ref(`userWallets/${cleanMobile}`).on("value", (snap) => {
+          const val = snap.val();
+          if (val !== null && val !== undefined && Number.isFinite(Number(val)) && Number(val) >= 0) {
+            appState.walletBalance = Number(val);
+            localStorage.setItem(getUserWalletKey(cleanMobile), String(appState.walletBalance));
+            renderWallet();
+          }
+        });
+
+        db.ref(`userHistories/${cleanMobile}`).on("value", (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            appState.userHistory = val;
+            writeJson(getUserLocalHistoryKey(cleanMobile), appState.userHistory);
+            renderUserHistory();
+          } else if (val && typeof val === "object") {
+            appState.userHistory = Object.values(val);
+            writeJson(getUserLocalHistoryKey(cleanMobile), appState.userHistory);
+            renderUserHistory();
+          }
+        });
+      } catch (err) {
+        console.error("User live listener error:", err);
+      }
+    }
+
+    function syncToFirebase(path, data) {
+      if (!db) return;
+      try {
+        db.ref(path).set(data).catch((err) => console.error("Firebase sync error:", err));
+      } catch (err) {
+        console.error("Firebase ref error:", err);
+      }
+    }
+
+    function attachFirebaseListeners() {
+      if (!db) return;
+      try {
+        db.ref("adminPasscode").on("value", (snap) => {
+          const val = snap.val();
+          if (val && String(val).trim().length >= 4) {
+            appState.adminPasscode = String(val).trim();
+            localStorage.setItem(STORAGE_KEYS.PASSCODE, appState.adminPasscode);
+          } else {
+            appState.adminPasscode = DEFAULT_PASSCODE;
+          }
+          const disp = document.getElementById("admin-current-passcode-display");
+          if (disp) disp.textContent = "••••••••••";
+        });
+
+        db.ref("coupons").on("value", (snap) => {
+          const val = snap.val();
+          if (val && typeof val === "object") {
+            appState.coupons = val;
+            writeJson(STORAGE_KEYS.COUPONS, appState.coupons);
+            renderAdminCoupons();
+          }
+        });
+
+        db.ref("orders").on("value", (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            appState.orders = val;
+            writeJson(STORAGE_KEYS.ORDERS, appState.orders);
+            renderAdminOrders();
+          } else if (val && typeof val === "object") {
+            appState.orders = Object.values(val);
+            writeJson(STORAGE_KEYS.ORDERS, appState.orders);
+            renderAdminOrders();
+          }
+        });
+
+        db.ref("history").on("value", (snap) => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            appState.history = val;
+            writeJson(STORAGE_KEYS.HISTORY, appState.history);
+            renderAdminHistory();
+          } else if (val && typeof val === "object") {
+            appState.history = Object.values(val);
+            writeJson(STORAGE_KEYS.HISTORY, appState.history);
+            renderAdminHistory();
+          }
+        });
+
+        db.ref("users").on("value", (snap) => {
+          const val = snap.val();
+          if (val && typeof val === "object") {
+            appState.users = { ...appState.users, ...val };
+            writeJson(STORAGE_KEYS.USERS, appState.users);
+          }
+        });
+      } catch (err) {
+        console.error("Firebase listener error:", err);
+      }
+    }
+
+    function showAuthFeedback(msg, type = "error") {
+      const el = document.getElementById("auth-feedback");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove(
+        "hidden",
+        "bg-red-50",
+        "text-red-700",
+        "border",
+        "border-red-200",
+        "bg-emerald-50",
+        "text-emerald-700",
+        "border-emerald-200"
+      );
+      if (type === "success") {
+        el.classList.add("bg-emerald-50", "text-emerald-700", "border", "border-emerald-200");
+      } else {
+        el.classList.add("bg-red-50", "text-red-700", "border", "border-red-200");
+      }
+    }
+
+    function toggleAuthMode(mode) {
+      const loginBox = document.getElementById("login-form-box");
+      const signupBox = document.getElementById("signup-form-box");
+      const feedback = document.getElementById("auth-feedback");
+      if (feedback) feedback.classList.add("hidden");
+
+      if (mode === "signup") {
+        loginBox?.classList.add("hidden");
+        signupBox?.classList.remove("hidden");
+      } else {
+        signupBox?.classList.add("hidden");
+        loginBox?.classList.remove("hidden");
+      }
+    }
+
+    function enterMainUserApp(user) {
+      appState.currentUser = user;
+      writeJson(STORAGE_KEYS.SESSION, { mobile: user.mobile });
+      loadUserLocalData(user.mobile);
+      attachUserLiveListeners(user.mobile);
+
+      const authScreen = document.getElementById("auth-screen");
+      const mainShell = document.getElementById("main-app-shell");
+      const userLabel = document.getElementById("logged-in-user-label");
+
+      if (userLabel) {
+        userLabel.textContent = `${user.name} • ${user.mobile}`;
+      }
+      authScreen?.classList.add("hidden");
+      mainShell?.classList.remove("hidden");
+
+      renderWallet();
+      renderUserHistory();
+      switchFooterTab("home");
+    }
+
+    function logoutUser() {
+      stopQrScanner();
+      appState.currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+
+      const authScreen = document.getElementById("auth-screen");
+      const mainShell = document.getElementById("main-app-shell");
+      mainShell?.classList.add("hidden");
+      authScreen?.classList.remove("hidden");
+      toggleAuthMode("login");
+    }
+
+    function loginWithMobilePassword() {
+      try {
+        const mobileInput = document.getElementById("login-mobile-input");
+        const passInput = document.getElementById("login-password-input");
+        const mobileRaw = (mobileInput?.value || "").trim();
+        const password = (passInput?.value || "").trim();
+
+        if (!mobileRaw) {
+          showAuthFeedback("Mobile Number enter cheyandi.", "error");
+          return;
+        }
+        if (!password) {
+          showAuthFeedback("Password enter cheyandi.", "error");
+          return;
+        }
+
+        // Master Admin Direct Login check (supports active passcode or encoded master passcode)
+        if (mobileRaw.toLowerCase() === "master") {
+          const activePass = String(appState.adminPasscode || DEFAULT_PASSCODE);
+          if (password === activePass || password === DEFAULT_PASSCODE) {
+            document.getElementById("auth-feedback")?.classList.add("hidden");
+            openAdminPanel();
+          } else {
+            showAuthFeedback("Invalid Master Password.", "error");
+          }
+          return;
+        }
+
+        const cleanMobile = mobileRaw.replace(/\D/g, "");
+        if (!cleanMobile) {
+          showAuthFeedback("Valid Mobile Number enter cheyandi.", "error");
+          return;
+        }
+
+        const existingUser = appState.users[cleanMobile];
+        if (!existingUser) {
+          // New number -> redirect to Create Account
+          toggleAuthMode("signup");
+          const signupMobile = document.getElementById("signup-mobile-input");
+          if (signupMobile) signupMobile.value = cleanMobile;
+          showAuthFeedback("Account ledu. First create account ikkada details ichi create cheskondi.", "error");
+          return;
+        }
+
+        if (existingUser.password !== password) {
+          showAuthFeedback("Incorrect Password. Malla try cheyandi.", "error");
+          return;
+        }
+
+        enterMainUserApp(existingUser);
+      } catch (err) {
+        console.error("Login error:", err);
+        showAuthFeedback("Login lo problem vachindi. Malla try cheyandi.", "error");
+      }
+    }
+
+    function createUserAccount() {
+      try {
+        const nameInput = document.getElementById("signup-name-input");
+        const mobileInput = document.getElementById("signup-mobile-input");
+        const passInput = document.getElementById("signup-password-input");
+
+        const name = (nameInput?.value || "").trim();
+        const cleanMobile = (mobileInput?.value || "").replace(/\D/g, "");
+        const password = (passInput?.value || "").trim();
+
+        if (!name) {
+          showAuthFeedback("Meeru Name enter cheyandi.", "error");
+          return;
+        }
+        if (cleanMobile.length < 10) {
+          showAuthFeedback("Valid 10-digit Mobile Number enter cheyandi.", "error");
+          return;
+        }
+        if (!password) {
+          showAuthFeedback("Password enter cheyandi.", "error");
+          return;
+        }
+
+        if (appState.users[cleanMobile]) {
+          showAuthFeedback("Ee Mobile Number tho already account undi. Login cheyandi.", "error");
+          toggleAuthMode("login");
+          const loginMobile = document.getElementById("login-mobile-input");
+          if (loginMobile) loginMobile.value = cleanMobile;
+          return;
+        }
+
+        const newUser = {
+          name,
+          mobile: cleanMobile,
+          password,
+          createdAt: new Date().toISOString(),
+        };
+
+        appState.users[cleanMobile] = newUser;
+        writeJson(STORAGE_KEYS.USERS, appState.users);
+        syncToFirebase(`users/${cleanMobile}`, newUser);
+
+        // Initialize empty wallet & history for this mobile number
+        appState.walletBalance = 0;
+        appState.userHistory = [];
+        saveUserLocalData(cleanMobile);
+
+        nameInput.value = "";
+        mobileInput.value = "";
+        passInput.value = "";
+
+        enterMainUserApp(newUser);
+      } catch (err) {
+        console.error("Create account error:", err);
+        showAuthFeedback("Account create cheyadam lo problem vachindi.", "error");
+      }
+    }
+
+    function renderWallet() {
+      const balEl = document.getElementById("wallet-balance-amount");
+      if (balEl) {
+        balEl.textContent = `₹${Number(appState.walletBalance || 0)}`;
+      }
+    }
+
+    function toggleWalletWithdrawBox(forceState) {
+      const box = document.getElementById("wallet-withdraw-box");
+      if (!box) return;
+      const shouldShow = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+      if (shouldShow) {
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function showWithdrawFeedback(msg, isSuccess = false) {
+      const el = document.getElementById("withdraw-feedback");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden", "bg-red-50", "text-red-700", "border", "border-red-200", "bg-emerald-50", "text-emerald-700", "border-emerald-200");
+      if (isSuccess) {
+        el.classList.add("bg-emerald-50", "text-emerald-700", "border", "border-emerald-200");
+      } else {
+        el.classList.add("bg-red-50", "text-red-700", "border", "border-red-200");
+      }
+    }
+
+    function submitUpiWithdraw() {
+      try {
+        if (!appState.currentUser) {
+          showWithdrawFeedback("First login cheyandi.", false);
+          return;
+        }
+        const upiInput = document.getElementById("customer-upi-input");
+        const amtInput = document.getElementById("withdraw-amount-input");
+        const upiId = (upiInput?.value || "").trim();
+        const amount = Number(amtInput?.value || 0);
+
+        if (!upiId || !upiId.includes("@")) {
+          showWithdrawFeedback("Valid UPI ID enter cheyandi (e.g., name@upi).", false);
+          return;
+        }
+        if (!Number.isFinite(amount) || amount <= 0) {
+          showWithdrawFeedback("Valid amount enter cheyandi.", false);
+          return;
+        }
+        if (amount > appState.walletBalance) {
+          showWithdrawFeedback("Insufficient wallet balance.", false);
+          return;
+        }
+
+        appState.walletBalance -= amount;
+        saveUserLocalData(appState.currentUser.mobile);
+        renderWallet();
+
+        const txn = {
+          id: "WDR_" + Date.now(),
+          type: "debit",
+          title: `UPI Withdraw (${upiId})`,
+          amount,
+          status: "Pending",
+          mobile: appState.currentUser.mobile,
+          userName: appState.currentUser.name,
+          time: new Date().toLocaleString("en-IN"),
+        };
+
+        appState.userHistory.unshift(txn);
+        saveUserLocalData(appState.currentUser.mobile);
+        renderUserHistory();
+
+        const orderObj = {
+          id: txn.id,
+          mobile: appState.currentUser.mobile,
+          userName: appState.currentUser.name,
+          upiId,
+          amount,
+          status: "Pending",
+          time: txn.time,
+        };
+        appState.orders.unshift(orderObj);
+        writeJson(STORAGE_KEYS.ORDERS, appState.orders);
+        syncToFirebase("orders", appState.orders);
+        renderAdminOrders();
+
+        upiInput.value = "";
+        amtInput.value = "";
+        showWithdrawFeedback(`₹${amount} withdraw request submit ayindi.`, true);
+      } catch (err) {
+        console.error("Withdraw error:", err);
+        showWithdrawFeedback("Withdraw request lo error vachindi.", false);
+      }
+    }
+
+    function renderUserHistory() {
+      const listEl = document.getElementById("user-history-list");
+      const badgeEl = document.getElementById("history-count-badge");
+      const credEl = document.getElementById("total-credited-amount");
+      const wdrEl = document.getElementById("total-withdrawn-amount");
+
+      const txns = Array.isArray(appState.userHistory) ? appState.userHistory : [];
+      if (badgeEl) badgeEl.textContent = `${txns.length} Txns`;
+
+      let totalCredited = 0;
+      let totalWithdrawn = 0;
+      txns.forEach((t) => {
+        if (t.type === "credit") totalCredited += Number(t.amount || 0);
+        if (t.type === "debit") totalWithdrawn += Number(t.amount || 0);
+      });
+
+      if (credEl) credEl.textContent = `₹${totalCredited}`;
+      if (wdrEl) wdrEl.textContent = `₹${totalWithdrawn}`;
+
+      if (!listEl) return;
+      if (txns.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-neutral-500 bg-peach-50 rounded-2xl p-4 text-center">No transactions yet.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = txns
+        .map((t) => {
+          const isCredit = t.type === "credit";
+          return `
+            <div class="flex items-center justify-between bg-peach-50 border border-peach-200 rounded-2xl px-3.5 py-2.5">
+              <div>
+                <div class="text-xs font-extrabold text-charcoal">${t.title}</div>
+                <div class="text-[10px] text-neutral-500">${t.time || ""} • ${t.status || "Completed"}</div>
+              </div>
+              <div class="text-xs font-black ${isCredit ? "text-emerald-700" : "text-amber-700"}">
+                ${isCredit ? "+" : "-"}₹${t.amount}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function switchFooterTab(tab) {
+      const homeView = document.getElementById("home-view");
+      const historyView = document.getElementById("history-view");
+      const homeBtn = document.getElementById("nav-home-btn");
+      const historyBtn = document.getElementById("nav-history-btn");
+
+      if (tab === "history") {
+        stopQrScanner();
+        homeView.classList.add("hidden");
+        historyView.classList.remove("hidden");
+        historyBtn.classList.add("bg-peach-100", "text-brand-dark", "font-extrabold");
+        historyBtn.classList.remove("text-neutral-500", "font-bold");
+        homeBtn.classList.remove("bg-peach-100", "text-brand-dark", "font-extrabold");
+        homeBtn.classList.add("text-neutral-500", "font-bold");
+        renderUserHistory();
+      } else {
+        historyView.classList.add("hidden");
+        homeView.classList.remove("hidden");
+        homeBtn.classList.add("bg-peach-100", "text-brand-dark", "font-extrabold");
+        homeBtn.classList.remove("text-neutral-500", "font-bold");
+        historyBtn.classList.remove("bg-peach-100", "text-brand-dark", "font-extrabold");
+        historyBtn.classList.add("text-neutral-500", "font-bold");
+      }
+    }
+
+    function showCouponFeedback(msg, isSuccess = true) {
+      const el = document.getElementById("coupon-feedback");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden", "bg-red-50", "text-red-700", "border", "border-red-200", "bg-emerald-50", "text-emerald-700", "border-emerald-200");
+      if (isSuccess) {
+        el.classList.add("bg-emerald-50", "text-emerald-700", "border", "border-emerald-200");
+      } else {
+        el.classList.add("bg-red-50", "text-red-700", "border", "border-red-200");
+      }
+    }
+
+    function redeemCouponCode(rawCode) {
+      try {
+        if (!appState.currentUser) {
+          showCouponFeedback("First login cheyandi.", false);
+          return;
+        }
+        const code = String(rawCode || "").trim().toUpperCase();
+        if (!code) {
+          showCouponFeedback("Invalid QR coupon code.", false);
+          return;
+        }
+
+        const coupon = appState.coupons[code];
+        if (!coupon) {
+          showCouponFeedback(`Coupon "${code}" valid kadu or expired.`, false);
+          return;
+        }
+
+        const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
+        if (usedBy.includes(appState.currentUser.mobile)) {
+          showCouponFeedback(`Meeru already "${code}" coupon redeem chesaru.`, false);
+          return;
+        }
+
+        const amt = Number(coupon.amount || 0);
+        coupon.usedBy = [...usedBy, appState.currentUser.mobile];
+        appState.coupons[code] = coupon;
+        writeJson(STORAGE_KEYS.COUPONS, appState.coupons);
+        syncToFirebase(`coupons/${code}`, coupon);
+
+        appState.walletBalance += amt;
+        saveUserLocalData(appState.currentUser.mobile);
+        renderWallet();
+
+        const txn = {
+          id: "CPN_" + Date.now(),
+          type: "credit",
+          title: `Scratch Coupon (${code})`,
+          amount: amt,
+          status: "Credited",
+          mobile: appState.currentUser.mobile,
+          userName: appState.currentUser.name,
+          time: new Date().toLocaleString("en-IN"),
+        };
+
+        appState.userHistory.unshift(txn);
+        saveUserLocalData(appState.currentUser.mobile);
+        renderUserHistory();
+
+        appState.history.unshift(txn);
+        writeJson(STORAGE_KEYS.HISTORY, appState.history);
+        syncToFirebase("history", appState.history);
+        renderAdminHistory();
+        renderAdminCoupons();
+
+        showCouponFeedback(`Congrats! ₹${amt} cashback mee wallet lo add ayindi.`, true);
+      } catch (err) {
+        console.error("Coupon redeem error:", err);
+        showCouponFeedback("Coupon redeem lo error vachindi.", false);
+      }
+    }
+
+    function startQrScanner() {
+      const container = document.getElementById("qr-scanner-container");
+      if (!container || typeof Html5Qrcode === "undefined") return;
+      container.classList.remove("hidden");
+
+      if (html5QrScanner) {
+        stopQrScanner();
+      }
+
+      html5QrScanner = new Html5Qrcode("qr-reader");
+      html5QrScanner
+        .start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            let extracted = decodedText.trim();
+            try {
+              const url = new URL(extracted);
+              const qCode = url.searchParams.get("coupon") || url.searchParams.get("code");
+              if (qCode) extracted = qCode;
+            } catch (_) {
+              // Plain text coupon code
+            }
+            stopQrScanner();
+            redeemCouponCode(extracted);
+          },
+          () => {}
+        )
+        .catch((err) => {
+          console.error("Camera start error:", err);
+          showCouponFeedback("Camera open cheyadam lo problem vachindi. Permission allow cheyandi.", false);
+          container.classList.add("hidden");
+        });
+    }
+
+    function stopQrScanner() {
+      const container = document.getElementById("qr-scanner-container");
+      if (html5QrScanner) {
+        html5QrScanner
+          .stop()
+          .then(() => {
+            html5QrScanner.clear();
+            html5QrScanner = null;
+          })
+          .catch(() => {
+            html5QrScanner = null;
+          });
+      }
+      if (container) container.classList.add("hidden");
+    }
+
+    function openAdminPanel() {
+      const modal = document.getElementById("admin-modal");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      const disp = document.getElementById("admin-current-passcode-display");
+      if (disp) disp.textContent = "••••••••••";
+      renderAdminCoupons();
+      renderAdminOrders();
+      renderAdminHistory();
+    }
+
+    function closeAdminPanel() {
+      const modal = document.getElementById("admin-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function updateAdminPasscode() {
+      const input = document.getElementById("update-admin-passcode-input");
+      const msg = document.getElementById("passcode-update-msg");
+      const newPass = (input?.value || "").trim();
+      if (!newPass || newPass.length < 4) return;
+
+      appState.adminPasscode = newPass;
+      localStorage.setItem(STORAGE_KEYS.PASSCODE, newPass);
+      syncToFirebase("adminPasscode", newPass);
+
+      const disp = document.getElementById("admin-current-passcode-display");
+      if (disp) disp.textContent = "••••••••••";
+      input.value = "";
+
+      if (msg) {
+        msg.textContent = "Updated";
+        msg.classList.remove("hidden");
+      }
+    }
+
+    function addScratchCoupon() {
+      const codeInput = document.getElementById("new-coupon-code");
+      const amtInput = document.getElementById("new-coupon-amount");
+      const code = (codeInput?.value || "").trim().toUpperCase();
+      const amount = Number(amtInput?.value || 0);
+
+      if (!code || !Number.isFinite(amount) || amount <= 0) return;
+
+      const existingUsedBy = appState.coupons[code]?.usedBy || [];
+      const newCoupon = { code, amount, usedBy: existingUsedBy };
+      appState.coupons[code] = newCoupon;
+      writeJson(STORAGE_KEYS.COUPONS, appState.coupons);
+      syncToFirebase(`coupons/${code}`, newCoupon);
+
+      codeInput.value = "";
+      amtInput.value = "";
+      renderAdminCoupons();
+      showCouponQR(code, amount);
+    }
+
+    function showCouponQR(code, amount) {
+      const box = document.getElementById("qr-preview-box");
+      const title = document.getElementById("qr-coupon-title");
+      const holder = document.getElementById("qr-canvas-holder");
+      const linkText = document.getElementById("qr-link-text");
+      if (!box || !holder || typeof QRCode === "undefined") return;
+
+      box.classList.remove("hidden");
+      if (title) title.textContent = `${code} — ₹${amount}`;
+      holder.innerHTML = "";
+      new QRCode(holder, {
+        text: code,
+        width: 150,
+        height: 150,
+      });
+      if (linkText) linkText.textContent = `QR Value: ${code}`;
+    }
+
+    function downloadCouponQR() {
+      const holder = document.getElementById("qr-canvas-holder");
+      if (!holder) return;
+      const canvas = holder.querySelector("canvas");
+      const img = holder.querySelector("img");
+      const dataUrl = canvas ? canvas.toDataURL("image/png") : img?.src;
+      if (!dataUrl) return;
+
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "scratch-coupon-qr.png";
+      a.click();
+    }
+
+    function renderAdminCoupons() {
+      const list = document.getElementById("admin-coupons-list");
+      if (!list) return;
+      const codes = Object.keys(appState.coupons || {});
+      if (codes.length === 0) {
+        list.innerHTML = `<span class="text-[11px] text-neutral-500">No coupons yet.</span>`;
+        return;
+      }
+      list.innerHTML = codes
+        .map((c) => {
+          const item = appState.coupons[c];
+          return `
+            <button
+              type="button"
+              onclick="showCouponQR('${item.code}', ${item.amount})"
+              class="text-[11px] font-extrabold px-2.5 py-1 rounded-xl bg-white border border-peach-200 text-charcoal hover:border-brand"
+            >
+              ${item.code} (₹${item.amount})
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function markOrderPaid(orderId) {
+      const idx = appState.orders.findIndex((o) => o.id === orderId);
+      if (idx === -1) return;
+      appState.orders[idx].status = "Paid";
+      writeJson(STORAGE_KEYS.ORDERS, appState.orders);
+      syncToFirebase("orders", appState.orders);
+      renderAdminOrders();
+    }
+
+    function renderAdminOrders() {
+      const list = document.getElementById("admin-orders-list");
+      if (!list) return;
+      if (!Array.isArray(appState.orders) || appState.orders.length === 0) {
+        list.innerHTML = `<p class="text-xs text-neutral-500 bg-peach-50 rounded-2xl p-3">No withdraw requests yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = appState.orders
+        .map((o) => {
+          const isPaid = o.status === "Paid";
+          return `
+            <div class="bg-peach-50 border border-peach-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-charcoal">₹${o.amount} • ${o.upiId}</div>
+                <div class="text-[10px] text-neutral-600">${o.userName || ""} (${o.mobile || ""}) • ${o.time || ""}</div>
+              </div>
+              <div class="flex flex-col items-end gap-1">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                  ${o.status}
+                </span>
+                ${
+                  !isPaid
+                    ? `<button type="button" onclick="markOrderPaid('${o.id}')" class="text-[10px] font-extrabold bg-brand text-white px-2.5 py-1 rounded-lg">Mark Paid</button>`
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAdminHistory() {
+      const list = document.getElementById("admin-history-list");
+      if (!list) return;
+      if (!Array.isArray(appState.history) || appState.history.length === 0) {
+        list.innerHTML = `<p class="text-xs text-neutral-500 bg-peach-50 rounded-2xl p-3">No coupon redemptions yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = appState.history
+        .map(
+          (h) => `
+          <div class="bg-peach-50 border border-peach-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-extrabold text-charcoal">${h.title}</span>
+              <span class="text-[10px] text-neutral-500 block">${h.userName || ""} (${h.mobile || ""}) • ${h.time || ""}</span>
+            </div>
+            <span class="font-black text-emerald-700">+₹${h.amount}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadInitialState();
+      attachFirebaseListeners();
+      if (appState.currentUser) {
+        enterMainUserApp(appState.currentUser);
+      }
+    });
+  </script>
+</body>
+</html>
